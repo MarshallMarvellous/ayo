@@ -1,0 +1,5 @@
+project_id = "ayo"
+
+# Paystack calls this one without a Supabase login. It protects itself by checking Paystack's signature.
+[functions.paystack-webhook]
+verify_jwt = false

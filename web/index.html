@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ayo wishes</title>
+<meta name="description" content="Hear someone's wish in their own voice and send a gift from ₦50. Verified people, animated gifts, proof every time.">
+<meta name="theme-color" content="#CF1F2E">
+<meta property="og:title" content="Ayo wishes">
+<meta property="og:description" content="Hear someone's wish in their own voice and send a gift from ₦50.">
+<meta property="og:type" content="website">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='15' fill='%230E0D0A' stroke='%23FFC72C' stroke-width='2'/%3E%3Cpath d='M9 16.500l5 5 9-11' fill='none' stroke='%23FFC72C' stroke-width='3.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Inter:wght@400;500;600;700&family=Yellowtail&family=EB+Garamond:wght@500;600&display=swap">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+<radialGradient id="bRed" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FF9E9E"/><stop offset=".22" stop-color="#E8343F"/><stop offset=".65" stop-color="#A5101E"/><stop offset="1" stop-color="#560410"/></radialGradient>
+<radialGradient id="bGold" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#FFF8C8"/><stop offset=".22" stop-color="#F4CB55"/><stop offset=".65" stop-color="#C48C16"/><stop offset="1" stop-color="#6B4606"/></radialGradient>
+<radialGradient id="bGreen" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#B6F0C8"/><stop offset=".22" stop-color="#2FB36F"/><stop offset=".65" stop-color="#14683F"/><stop offset="1" stop-color="#063820"/></radialGradient>
+<radialGradient id="bBlue" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#C9DEFF"/><stop offset=".22" stop-color="#4C8DF0"/><stop offset=".65" stop-color="#1F4FB0"/><stop offset="1" stop-color="#0A1F5C"/></radialGradient>
+<radialGradient id="bWhite" cx=".35" cy=".3" r=".85"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E4DDC8"/></radialGradient>
+<radialGradient id="lens" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#8797AB"/><stop offset=".45" stop-color="#1C222A"/><stop offset="1" stop-color="#050608"/></radialGradient>
+<linearGradient id="lGold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF0A0"/><stop offset=".45" stop-color="#E9B521"/><stop offset="1" stop-color="#946208"/></linearGradient>
+<linearGradient id="lRed" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FF6470"/><stop offset=".5" stop-color="#CF1F2E"/><stop offset="1" stop-color="#8A0B17"/></linearGradient>
+<linearGradient id="lGreen" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3CC07F"/><stop offset=".5" stop-color="#1A8750"/><stop offset="1" stop-color="#0F5A33"/></linearGradient>
+<linearGradient id="lOrange" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFC890"/><stop offset=".5" stop-color="#F28A30"/><stop offset="1" stop-color="#D0621A"/></linearGradient>
+<linearGradient id="lTan" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6D6A4"/><stop offset=".55" stop-color="#D9A566"/><stop offset="1" stop-color="#AD7733"/></linearGradient>
+<linearGradient id="lWhite" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#E9E3D0"/></linearGradient>
+<linearGradient id="cone" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#C08E58"/><stop offset="1" stop-color="#5B3A1C"/></linearGradient>
+</defs></svg>
+<div class="app" id="app">
+  <div class="demo" id="demoBar" hidden>Test mode: payments use Paystack test cards. No real money moves.</div>
+  <div class="top">
+    <div class="brand"><span class="logo"><svg viewBox="0 0 16 16" fill="none" stroke="#FFC72C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.500 6.500 12 13 4.500"/></svg></span>Ayo</div>
+    <button class="who-btn" id="whoBtn">Log in</button>
+  </div>
+
+  <div class="screens">
+    <!-- WISHES -->
+    <section class="screen on" id="s-wishes">
+      <div class="hero">
+        <div class="k">Season of giving</div>
+        <div class="xmas">Merry<br>Christmas</div>
+        <div class="script">make someone's wish come true</div>
+        <div class="trust"><small>Why people trust Ayo</small><div><span class="gp g">Verified</span><span class="gp r">Paid direct</span><span class="gp y">Proof sent</span></div></div>
+      </div>
+      <div class="shared" id="shared" hidden><b>A friend shared this wish with you.</b>You can send a gift without making an account.</div>
+      <div class="stack" id="stack"></div>
+      <div class="trayh"><b>Send a gift</b><span class="muted">Swipe right to send</span></div>
+      <div class="tray" id="tray"></div>
+      <div class="actions" id="actions">
+        <button class="circ" id="bSkip" aria-label="Skip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+        <button class="btn" id="bGift"></button>
+      </div>
+      <div class="hint">Half of every gift goes to the wish. Half keeps Ayo running.</div>
+      <div id="wall" style="margin-top:22px"></div>
+    </section>
+
+    <!-- MAKE -->
+    <section class="screen" id="s-make">
+      <div id="makeForm">
+        <h1 class="t">Make a wish.</h1>
+        <p class="sub">Say it in your own voice, or just write it. Our team verifies it before it goes live.</p>
+        <div class="seg" id="mkMode"><button class="on" data-m="voice">Voice hello</button><button data-m="text">Text only</button></div>
+        <div class="rec"><button class="mic" id="mic" aria-label="Record voice hello"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><div id="recText" class="muted">Tap to record a 15 second hello</div></div>
+        <label class="l" for="wishIn">What is your wish?</label>
+        <div class="field" style="height:auto;padding:10px 14px"><textarea id="wishIn" rows="2" maxlength="200" placeholder="Money to fix my tablet so I can study"></textarea></div>
+        <div id="mkPrev" hidden style="margin-top:12px"></div>
+        <label class="l" for="placeIn">About you</label>
+        <div class="field"><input id="placeIn" placeholder="Nursing student, Ibadan" maxlength="60"></div>
+        <label class="l">Type of need</label>
+        <div class="chips" id="needChips"><button class="on">Repair</button><button>School fees</button><button>Business stock</button><button>Medical</button></div>
+        <label class="l" for="amtIn">Total needed</label>
+        <div class="field num"><span class="muted">₦</span><input id="amtIn" inputmode="numeric" placeholder="38000" maxlength="8"></div>
+        <label class="l" for="payTo">Who should we pay?</label>
+        <div class="field"><input id="payTo" placeholder="Kolade Gadgets, Ibadan" maxlength="60"></div>
+        <p class="muted" style="margin:0 0 18px">Gifts are paid to the supplier. You attach a quote or invoice for review.</p>
+        <div class="err" id="mkErr" role="alert"></div>
+        <button class="btn" id="submitWish" style="width:100%;max-width:none">Send for verification</button>
+      </div>
+      <div id="makeDone" hidden style="text-align:center;padding-top:20px">
+        <div class="logo" style="width:64px;height:64px;margin:0 auto 14px"><svg style="width:30px;height:30px" viewBox="0 0 16 16" fill="none" stroke="#FFC72C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.500 6.500 12 13 4.500"/></svg></div>
+        <h1 class="t">Wish received.</h1>
+        <p class="sub">An Ayo admin will check your ID, phone and quote. Once approved your wish goes live with a verified badge, and you can share it from the Me tab.</p>
+        <button class="btn" id="makeBack" style="width:100%;max-width:none">Back to wishes</button>
+      </div>
+    </section>
+
+    <!-- ME -->
+    <section class="screen" id="s-me"></section>
+
+    <!-- ADMIN -->
+    <section class="screen adm" id="s-admin"></section>
+  </div>
+
+  <nav class="tabbar" id="tabbar" aria-label="Main"></nav>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+  <div class="fx" id="fx" hidden><div class="fxdeco l"></div><div class="fxdeco r"></div><canvas id="cv"></canvas><div class="snow" id="snow"></div><div id="rainbox"></div>
+    <div class="fxin"><div class="big" id="big"></div><div class="fxtxt" id="fxtxt"></div><button class="btn gold fxbtn" id="fxdone">Done</button></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+<script src="vendor/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
