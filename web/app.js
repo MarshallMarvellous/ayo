@@ -265,7 +265,7 @@ function openCheckout(){
     <label class="l" for="msg">Add a message (optional)</label><div class="field"><input id="msg" maxlength="60" placeholder="Merry Christmas, stay strong" value="${esc(CK.msg)}"></div>
     <div class="total num"><span>Total</span><span>${fmt(total)}</span></div>
     <div class="err" id="ckErr">${esc(CK.err)}</div>
-    <button class="btn" id="payBtn" style="width:100%;max-width:none">Pay ${fmt(total)}</button>
+    <button class="btn" id="payBtn" style="width:100%;max-width:none">Gift ${fmt(total)}</button>
     <div class="muted" style="text-align:center;margin-top:10px">You will pay on Bachs's secure page.</div>`;
     $('#qm').onclick=()=>{S.qty=Math.max(minQty(g),S.qty-1);draw()};$('#qp').onclick=()=>{S.qty=Math.min(10,S.qty+1);draw()};
     $('#swA').onclick=()=>{CK.anon=!CK.anon;draw()};
@@ -285,7 +285,7 @@ function openCheckout(){
         if(!r.ok||!j.authorization_url)throw new Error(j.error||'Could not start the payment.');
         if(!/^https:\/\/checkout\.bachs\.io\//.test(j.authorization_url))throw new Error('Unexpected payment address.');
         location.href=j.authorization_url;
-      }catch(e){b.disabled=false;b.textContent='Pay '+fmt(total);showErr(e.message||'Could not start the payment.')}
+      }catch(e){b.disabled=false;b.textContent='Gift '+fmt(total);showErr(e.message||'Could not start the payment.')}
     };
   };
   S.qty=minQty(g);draw();sheet.classList.add('on');scrim.classList.add('on');
