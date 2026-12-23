@@ -1,4 +1,4 @@
-// The website calls this after Paystack sends the person back, to find out whether the gift went through.
+// The website calls this after Bachs sends the person back, to find out whether the gift went through.
 // The reference is long and random, so only the person who paid knows it.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";

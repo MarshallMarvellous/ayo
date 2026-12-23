@@ -250,9 +250,11 @@ if(sb)sb.auth.onAuthStateChange((ev)=>{
   if(ev==='PASSWORD_RECOVERY')setTimeout(openNewPassword,0);
   else if(ev==='SIGNED_IN'||ev==='SIGNED_OUT')setTimeout(async()=>{await refreshUser();drawTabs();if(S.tab==='me')renderMe()},0)});
 
-/* ---------- checkout (payment happens on Paystack's own page) ---------- */
+/* ---------- checkout (payment happens on Bachs's own page) ---------- */
 function requestSend(){stopVoice();openCheckout()}
 const CK={name:'',email:'',anon:false,msg:'',err:''};
+const MIN_PAY=100;   // Bachs does not take NGN payments under N100
+const minQty=g=>Math.max(1,Math.ceil(MIN_PAY/g.price));
 function openCheckout(){
   const w=wishes[S.i];if(!w)return;const g=G(S.sel);CK.msg='';CK.err='';
   const draw=()=>{const total=g.price*S.qty,u=user();
@@ -265,8 +267,8 @@ function openCheckout(){
     <div class="total num"><span>Total</span><span>${fmt(total)}</span></div>
     <div class="err" id="ckErr">${esc(CK.err)}</div>
     <button class="btn" id="payBtn" style="width:100%;max-width:none">Pay ${fmt(total)}</button>
-    <div class="muted" style="text-align:center;margin-top:10px">You will pay on Paystack's secure page by card, bank transfer or USSD. Half goes to the wish and is paid to the supplier. Half keeps Ayo running.</div>`;
-    $('#qm').onclick=()=>{S.qty=Math.max(1,S.qty-1);draw()};$('#qp').onclick=()=>{S.qty=Math.min(10,S.qty+1);draw()};
+    <div class="muted" style="text-align:center;margin-top:10px">You will pay on Bachs's secure page. Half goes to the wish and is paid to the supplier. Half keeps Ayo running.</div>`;
+    $('#qm').onclick=()=>{S.qty=Math.max(minQty(g),S.qty-1);draw()};$('#qp').onclick=()=>{S.qty=Math.min(10,S.qty+1);draw()};
     $('#swA').onclick=()=>{CK.anon=!CK.anon;draw()};
     $('#msg').oninput=e=>CK.msg=e.target.value;
     if(!u){$('#gName').oninput=e=>CK.name=e.target.value;$('#gEmail').oninput=e=>CK.email=e.target.value;$('#gLogin').onclick=()=>openAuth(openCheckout)}
@@ -282,14 +284,14 @@ function openCheckout(){
           body:JSON.stringify({wish_id:w.id,gift_type:g.id,qty:S.qty,anonymous:CK.anon,message:CK.msg.trim(),guest_name:CK.name,guest_email:CK.email.trim()})});
         const j=await r.json().catch(()=>({}));
         if(!r.ok||!j.authorization_url)throw new Error(j.error||'Could not start the payment.');
-        if(!/^https:\/\/checkout\.paystack\.com\//.test(j.authorization_url))throw new Error('Unexpected payment address.');
+        if(!/^https:\/\/checkout\.bachs\.io\//.test(j.authorization_url))throw new Error('Unexpected payment address.');
         location.href=j.authorization_url;
       }catch(e){b.disabled=false;b.textContent='Pay '+fmt(total);showErr(e.message||'Could not start the payment.')}
     };
   };
-  S.qty=1;draw();sheet.classList.add('on');scrim.classList.add('on');
+  S.qty=minQty(g);draw();sheet.classList.add('on');scrim.classList.add('on');
 }
-/* back from Paystack: ?gift=ayo_xxxx  -> ask the server if it was paid, then play the animation */
+/* back from Bachs: ?gift=ayo_xxxx  -> ask the server if it was paid, then play the animation */
 async function handleReturn(){
   const m=/ayo_[a-f0-9]{32}/.exec(location.search);if(!m||!sb)return;const ref=m[0];
   history.replaceState(null,'',location.pathname+location.hash);

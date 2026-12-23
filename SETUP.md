@@ -1,11 +1,11 @@
-# Ayo: complete setup guide (website + Supabase + Paystack)
+# Ayo: complete setup guide (website + Supabase + Bachs payments)
 
 This folder has everything:
 - `web/` the website (upload this folder to Cloudflare Pages)
 - `supabase/` the database rules and the payment functions
 - `tests/` the database security checks
 
-The order: Supabase (steps 1-5), Paystack test mode (6), payment functions (7-8), put your public values in `web/config.js` (step 9), deploy the website (step 10), test (11). Go live only after step 13.
+The order: Supabase (steps 1-5), Bachs sandbox (6), payment functions (7-8), put your public values in `web/config.js` (step 9), deploy the website (step 10), test (11). Go live only after step 13.
 
 Do these in order. Use one project email for every account, and switch on two-step login on each one.
 
@@ -14,7 +14,7 @@ Do these in order. Use one project email for every account, and switch on two-st
 |---|---|---|
 | Supabase **Project URL** and **anon / publishable key** | in the website code | Yes. They are meant to be public. The database rules protect the data. |
 | Supabase **service_role / secret key** | only inside Supabase (functions get it automatically) | **Never.** Not in website code, not in GitHub, not in a chat. |
-| **Paystack secret key** (`sk_test_...` / `sk_live_...`) | only as a Supabase secret | **Never** in website code. |
+| **Bachs API key** and **Bachs webhook signing secret** | only as Supabase secrets | **Never** in website code. |
 | Database password | only in your password manager | Never share. |
 
 If a secret ever leaks, rotate it straight away in its dashboard.
@@ -28,6 +28,7 @@ If a secret ever leaks, rotate it straight away in its dashboard.
 1. Left menu: **SQL Editor** > **New query**.
 2. Paste the whole of `supabase/migrations/0001_init.sql` and press **Run**. It should say "Success".
 3. New query again. Paste the whole of `supabase/migrations/0002_additions.sql` and press **Run**.
+   Then do the same with `supabase/migrations/0003_bachs.sql`.
 4. Open **Table Editor**. Every table should show **RLS enabled**. If one does not, stop and ask.
 
 ## 3. Sign-in settings
@@ -48,26 +49,33 @@ This is the only way to become an admin. Nobody can do it from the website.
 ## 5. Get the two public values (for the website)
 **Project Settings > API**: copy the **Project URL** and the **anon / publishable key**. These two go into `web/config.js` (step 9). Never use the service_role / secret key there, and never send it to anyone.
 
-## 6. Paystack (test mode first)
-1. Sign up at paystack.com. Stay in **Test mode** (the switch at the top).
-2. **Settings > API Keys & Webhooks**: copy the **Test Secret Key** (`sk_test_...`).
-3. Going live later needs Paystack's verification of you or your business. Check Paystack's current rules for what they accept.
+## 6. Bachs (sandbox first)
+1. Sign up at bachs.io and open the dashboard. Individuals verify with a government ID and a selfie video. Check Bachs's current rules for what they accept in Nigeria.
+2. Use the **sandbox** (test) side first. Create an **API key** with permission to create checkout sessions. Copy it (`sk_sandbox_...`) somewhere private. This is your `BACHS_API_KEY`.
+3. The smallest payment Bachs takes in naira is N100, so the site makes the N50 peanut a minimum of 2.
+4. Bachs's own docs: docs.bachs.io.
 
 ## 7. Deploy the payment functions
 You need Node.js on your computer. In a terminal, in this folder:
 ```bash
 npx supabase login
 npx supabase link --project-ref YOUR_PROJECT_REF        # the code in your project's address
-npx supabase secrets set PAYSTACK_SECRET_KEY=sk_test_xxx SITE_URL=https://your-site.pages.dev WISH_SHARE_PERCENT=50
+npx supabase secrets set BACHS_API_KEY=sk_sandbox_xxx SITE_URL=https://yourdomain.com WISH_SHARE_PERCENT=50
 npx supabase functions deploy init-gift
 npx supabase functions deploy gift-status
-npx supabase functions deploy paystack-webhook
+npx supabase functions deploy bachs-webhook
 ```
 If the deploy asks for Docker, add `--use-api` to each deploy command. `config.toml` already turns off the login check for the webhook only.
+The payment functions talk to Bachs's sandbox by default. When you go live you set `BACHS_API_BASE=https://api.bachs.io` (step 13).
 
-## 8. Tell Paystack where to send payment news
-Paystack **Settings > API Keys & Webhooks**: set the **Test Webhook URL** to
-`https://YOUR_PROJECT_REF.supabase.co/functions/v1/paystack-webhook`
+## 8. Tell Bachs where to send payment news
+1. In the Bachs dashboard (sandbox) open the webhooks section and add an endpoint:
+`https://YOUR_PROJECT_REF.supabase.co/functions/v1/bachs-webhook`
+2. Choose the events: `collection.succeeded` (and `checkout.expired` if offered).
+3. Bachs shows a **signing secret** for the endpoint. Save it in Supabase:
+```bash
+npx supabase secrets set BACHS_WEBHOOK_SECRET=the_signing_secret
+```
 
 ## 9. Connect the website
 Open `web/config.js` in any text editor and fill in:
@@ -84,22 +92,23 @@ The file `web/_headers` adds the website's security rules. Do not delete it.
 ## 11. Try it (test money only)
 1. Open your site, create an account, confirm the email, then make yourself admin (step 4).
 2. Make a wish (text only is easiest). Open **Me > Admin panel**, tick the checks and press **Give verified badge**. The wish goes live.
-3. In a private window (or another phone) open the site, send a gift. On Paystack's page use a test card from Paystack's "Test payments" page.
+3. In a private window (or another phone) open the site, send a gift. On Bachs's page pay with a sandbox test method (see Bachs's "Testing" docs).
 4. You should land back on the site with the animation. In **Table Editor > gifts** the row says `paid`, and the wish's `raised_kobo` rose by half the amount.
-If the gift stays `pending`, the webhook URL in step 8 is wrong. Check **Edge Functions > paystack-webhook > Logs**.
+If the gift stays `pending`, the webhook URL or signing secret in step 8 is wrong. Check **Edge Functions > bachs-webhook > Logs**.
+If paying fails at the start, check **Edge Functions > init-gift > Logs**.
 
 ## 12. Money flow and paying out (important)
-- Paystack collects the full gift. In this build the 50% for the person is only **counted** in the database. Paying the supplier or person is a separate, manual step at first, done from your Paystack balance.
+- Bachs collects the full gift. In this build the 50% for the person is only **counted** in the database. Paying the supplier or person is a separate, manual step at first, done from your Bachs balance.
 - Holding and passing on other people's money can bring legal and tax duties. Get proper advice before taking live money.
-- Going live with Paystack needs your registered business and their verification. Until then, stay in test mode.
+- Going live with Bachs needs their verification of you or your business. Until then, stay in the sandbox.
 - Before a public launch, add a Privacy Policy and Terms page (not included here).
 
 ## 13. Safety checklist before going live
-- Two-step login on Supabase, Paystack, Cloudflare, GitHub and the email account.
+- Two-step login on Supabase, Bachs, Cloudflare, GitHub and the email account.
 - No secret key in any website file or repository. Add `.env` to `.gitignore`.
 - Turn on database backups (Supabase **Database > Backups**).
-- Swap Paystack to **live** keys: run `npx supabase secrets set PAYSTACK_SECRET_KEY=sk_live_xxx`, set the live webhook URL in Paystack, set `TEST_MODE: false`.
+- Switch to live: create a **live** API key and live webhook endpoint in Bachs, then run `npx supabase secrets set BACHS_API_KEY=<live key> BACHS_WEBHOOK_SECRET=<live signing secret> BACHS_API_BASE=https://api.bachs.io`, and set `TEST_MODE: false` in `web/config.js`.
 - Test live payments with a small amount of your own money first.
 
 ## Running the security checks
-`tests/` holds 58 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `security_tests.sql`, `security_tests_0002.sql`. The website and the Supabase/Paystack connection were tested with simulated responses only. The first real test is step 11.
+`tests/` holds 58 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `0003_bachs.sql`, `security_tests.sql`, `security_tests_0002.sql`. The webhook signature check was tested with 11 checks. The website and the Supabase/Bachs connection were tested with simulated responses only, and the Bachs request format follows docs.bachs.io as I read it. It was not run against a real Bachs account. The first real test is step 11.

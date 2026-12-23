@@ -1,8 +1,8 @@
 // Called by the website when someone taps "Pay". It decides the price, records a pending gift,
-// asks Paystack for a payment page and returns its address. The browser never sets an amount.
+// asks Bachs for a payment page and returns its address. The browser never sets an amount.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { corsHeaders, json } from "../_shared/cors.ts";
-import { cleanMessage, cleanName, computeAmounts, EMAIL, shortName, UUID } from "../_shared/gift.ts";
+import { cleanMessage, cleanName, computeAmounts, EMAIL, koboToAmount, MIN_KOBO, shortName, UUID } from "../_shared/gift.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -10,10 +10,11 @@ Deno.serve(async (req) => {
 
   const url = Deno.env.get("SUPABASE_URL")!;
   const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;   // set automatically, never sent to the browser
-  const paystackKey = Deno.env.get("PAYSTACK_SECRET_KEY")!;        // you add this as a secret
+  const bachsKey = Deno.env.get("BACHS_API_KEY")!;                  // you add this as a secret
+  const bachsBase = (Deno.env.get("BACHS_API_BASE") ?? "https://sandbox-api.bachs.io").replace(/\/$/, "");   // sandbox until you set the live address
   const siteUrl = Deno.env.get("SITE_URL")!;
   const wishPercent = Number(Deno.env.get("WISH_SHARE_PERCENT") ?? "50");
-  if (!paystackKey || !siteUrl) return json({ error: "Payments are not set up yet." }, 503);
+  if (!bachsKey || !siteUrl) return json({ error: "Payments are not set up yet." }, 503);
 
   let body: Record<string, unknown>;
   try { body = await req.json(); } catch { return json({ error: "Invalid request." }, 400); }
@@ -46,7 +47,7 @@ Deno.serve(async (req) => {
 
   const guestEmail = String(body.guest_email ?? "").trim().toLowerCase();
   const email = userEmail ?? (EMAIL.test(guestEmail) && guestEmail.length <= 80 ? guestEmail : null)
-    ?? `guest-${crypto.randomUUID().slice(0, 8)}@${new URL(siteUrl).hostname}`;   // Paystack needs an email
+    ?? `guest-${crypto.randomUUID().slice(0, 8)}@${new URL(siteUrl).hostname}`;   // Bachs needs an email
 
   // the wish must be live and open
   const { data: wish } = await admin.from("wishes").select("id,status,ends_at").eq("id", wishId).maybeSingle();
@@ -58,6 +59,8 @@ Deno.serve(async (req) => {
   if (!gt || !gt.active) return json({ error: "Unknown gift." }, 400);
   const { amount, toWish, toPlatform } = computeAmounts(gt.price_kobo, qty, wishPercent);
 
+  if (amount < MIN_KOBO) return json({ error: "The smallest payment is ₦100. Add one more." }, 400);
+
   const reference = `ayo_${crypto.randomUUID().replaceAll("-", "")}`;
   const { error: insErr } = await admin.from("gifts").insert({
     wish_id: wishId, gifter: userId, gifter_name: displayName || "Anonymous", anonymous, gift_type: giftType, qty,
@@ -66,16 +69,26 @@ Deno.serve(async (req) => {
   });
   if (insErr) return json({ error: "Could not start the payment." }, 500);
 
-  const ps = await fetch("https://api.paystack.co/transaction/initialize", {
+  const site = siteUrl.replace(/\/$/, "");
+  const ps = await fetch(`${bachsBase}/v1/checkout-sessions`, {
     method: "POST",
-    headers: { Authorization: `Bearer ${paystackKey}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ email, amount, currency: "NGN", reference, callback_url: `${siteUrl.replace(/\/$/, "")}/?gift=${reference}`,
-      metadata: { gift_reference: reference, shown_as: shown } }),
+    headers: { Authorization: `Bearer ${bachsKey}`, "Content-Type": "application/json" },
+    body: JSON.stringify({
+      pricing: { currency: "NGN", amount: koboToAmount(amount) },
+      customer: { email, name: displayName || "Gift giver" },
+      reference,
+      metadata: { gift_reference: reference, shown_as: shown },
+      success_url: `${site}/?gift=${reference}`,     // Bachs adds ?checkout_id=... itself
+      cancel_url: `${site}/`,
+      expires_in_minutes: 60,
+    }),
   });
   const pj = await ps.json().catch(() => null);
-  if (!ps.ok || !pj?.status) {
+  if (!ps.ok || !pj?.checkout_id || !pj?.checkout_url) {
+    console.error("Bachs error", ps.status, JSON.stringify(pj)?.slice(0, 300));
     await admin.from("gifts").update({ status: "failed" }).eq("paystack_ref", reference);
     return json({ error: "The payment provider could not start the payment." }, 502);
   }
-  return json({ authorization_url: pj.data.authorization_url, reference });
+  await admin.from("gifts").update({ provider_ref: pj.checkout_id }).eq("paystack_ref", reference);
+  return json({ authorization_url: pj.checkout_url, reference });
 });

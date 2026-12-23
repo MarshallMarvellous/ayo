@@ -1,6 +1,6 @@
 /* Ayo website settings.
    Only PUBLIC values go here. This file is visible to everyone who opens your site.
-   NEVER put the Supabase service_role key or the Paystack secret key in this file or anywhere in the website.
+   NEVER put the Supabase service_role key or the Bachs API key or webhook secret in this file or anywhere in the website.
    Those two secrets live only inside Supabase (see SETUP.md). */
 window.AYO_CONFIG = {
   SUPABASE_URL: "https://YOUR-PROJECT-REF.supabase.co",   // Supabase > Project Settings > API > Project URL
