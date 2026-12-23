@@ -1,5 +1,14 @@
 project_id = "ayo"
 
-# Bachs calls this one without a Supabase login. It protects itself by checking Bachs's signature.
+# These three are called by the public website (or by Bachs) with the public key, which is not a login token.
+# Supabase's automatic login check would refuse them, so it is switched off here.
+# Each one protects itself: init-gift sets the price itself and checks any login token, gift-status needs a long random
+# reference only the payer knows, and bachs-webhook checks Bachs's signature.
+[functions.init-gift]
+verify_jwt = false
+
+[functions.gift-status]
+verify_jwt = false
+
 [functions.bachs-webhook]
 verify_jwt = false

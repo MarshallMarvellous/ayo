@@ -499,7 +499,7 @@ setInterval(async()=>{if(document.hidden||!sb||S.tab!=='wishes'||sheet.classList
 /* ---------- share ---------- */
 const FONT="'Bricolage Grotesque','Inter',Arial,sans-serif";
 const shareLink=w=>location.origin+location.pathname+'#wish-'+w.id;
-const shareCaption=(w,l)=>`Help ${w.name.split(' ')[0]} make this wish come true on Ayo. Hear their voice and send a gift from ₦50. ${l}`;
+const shareCaption=(w,l)=>`Help ${w.name.split(' ')[0]} make this wish come true on Ayo. Hear their voice and send a Christmas gift. ${l}`;
 function copyText(t){
   const fb=()=>{const a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();try{document.execCommand('copy');toast('Copied')}catch(e){toast('Press and hold to copy')}a.remove()};
   try{navigator.clipboard.writeText(t).then(()=>toast('Copied'),fb)}catch(e){fb()}
@@ -544,7 +544,7 @@ function drawShareCard(w){
   x.fillStyle='#ECE8DE';rr(x,68,764,584,12,6);x.fill();const pg=x.createLinearGradient(68,0,652,0);pg.addColorStop(0,'#E6B020');pg.addColorStop(1,'#CF1F2E');x.fillStyle=pg;rr(x,68,764,Math.max(14,584*Math.min(1,w.raised/w.goal)),12,6);x.fill();
   x.fillStyle='#645E4D';x.font=`600 21px ${FONT}`;x.fillText(fmt(w.raised)+' of '+fmt(w.goal)+' raised',68,806);x.textAlign='right';x.fillText(w.gifters+' gifters',652,806);x.textAlign='left';
   const rg=x.createLinearGradient(0,810,0,H);rg.addColorStop(0,'#E8343F');rg.addColorStop(1,'#A8131F');x.fillStyle=rg;x.beginPath();x.ellipse(W/2,H+92,W*.8,118,0,0,7);x.fill();
-  x.fillStyle='#fff';x.font=`700 28px ${FONT}`;x.textAlign='center';x.fillText('Hear their voice. Send a gift from ₦50.',W/2,880);x.textAlign='left';
+  x.fillStyle='#fff';x.font=`700 28px ${FONT}`;x.textAlign='center';x.fillText('Hear their voice. Send a Christmas gift.',W/2,880);x.textAlign='left';
   return c.toDataURL('image/png');
 }
 function openShare(w){
