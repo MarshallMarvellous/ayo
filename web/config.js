@@ -7,5 +7,7 @@ window.AYO_CONFIG = {
   SUPABASE_ANON_KEY: "sb_publishable_OdZ8vq4aeht-TrreEf2_0Q_mu-bzvdo",
   SITE_URL: "https://ayo.sarl",
   WISH_SHARE_PERCENT: 50,
-  TEST_MODE: true
+  TEST_MODE: false
 };
+
+
