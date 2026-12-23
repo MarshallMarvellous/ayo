@@ -482,11 +482,11 @@ $('#submitWish').onclick=async()=>{
       if(up.error)throw new Error('Could not upload your voice note. Try again, or choose Text only.');
     }
     const {data:ins,error}=await sb.from('wishes').insert({owner:me.id,status:'live',person_name:me.name,place,wish:wish.slice(0,200),need:need.slice(0,60),goal_kobo:goal*100,pay_to:payTo.slice(0,60),voice_path:path,voice_seconds:path?Math.min(30,Math.max(1,rt)):null}).select('id').single();
-    if(error)throw new Error('Could not send your wish. Check the details and try again.');
+    if(error){console.error('wish insert failed',error);throw new Error(/row-level security|policy/i.test(error.message||'')?'Your wish was blocked by the server rules. The latest database update (0005) has not been applied yet.':'Could not post your wish. Check the details and try again.')}
     lastWishId=ins&&ins.id;await Promise.all([loadWishes(),loadMe()]);renderStack();
     $('#makeForm').hidden=true;$('#makeDone').hidden=false;
   }catch(e){err.textContent=e.message}
-  btn.disabled=false;btn.textContent='Send for verification';
+  btn.disabled=false;btn.textContent='Post my wish';
 };
 $('#shareNew').onclick=()=>{const w=findWish(lastWishId);if(w)openShare(w)};
 $('#makeBack').onclick=()=>{$('#makeForm').hidden=false;$('#makeDone').hidden=true;recBlob=null;$('#wishIn').value='';$('#placeIn').value='';$('#amtIn').value='';$('#payTo').value='Merry Christmas';$('#recText').textContent='Tap to record a 15 second hello';go('wishes')};
