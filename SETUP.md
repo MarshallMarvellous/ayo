@@ -59,11 +59,13 @@ This is the only way to become an admin. Nobody can do it from the website.
 You need Node.js on your computer. In a terminal, in this folder:
 ```bash
 npx supabase login
-npx supabase link --project-ref YOUR_PROJECT_REF        # the code in your project's address
-npx supabase secrets set BACHS_API_KEY=sk_sandbox_xxx SITE_URL=https://yourdomain.com WISH_SHARE_PERCENT=50
+npx supabase link --project-ref phngmyfcexaejkwdfgdm  
+npx supabase secrets set BACHS_API_KEY=sk_sandbox_820dd900_grS778wTECFeY88G5O-koE0Y-ZDFF1wRzFGBLVGloUI
+SITE_URL=https://ayo.sarl WISH_SHARE_PERCENT=50
 npx supabase functions deploy init-gift
 npx supabase functions deploy gift-status
 npx supabase functions deploy bachs-webhook
+whsec_c22d95842f37665cf62b51c35a7a91ed556e8497dcf3a9cc7974a6291a6848a8
 ```
 If the deploy asks for Docker, add `--use-api` to each deploy command. `config.toml` already turns off the login check for the webhook only.
 The payment functions talk to Bachs's sandbox by default. When you go live you set `BACHS_API_BASE=https://api.bachs.io` (step 13).
