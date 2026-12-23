@@ -263,11 +263,10 @@ function openCheckout(){
     ${u?`<div class="muted">Gifting as <b style="color:var(--ink)">${esc(u.name)}</b></div>`:`<label class="l" for="gName">Your name</label><div class="field"><input id="gName" placeholder="Shown on the gift wall" value="${esc(CK.name)}" autocomplete="name" maxlength="40"></div><div class="field"><input id="gEmail" type="email" placeholder="Email for your receipt (optional)" value="${esc(CK.email)}" autocomplete="email" maxlength="80"></div><div class="muted">No account needed. <button id="gLogin" style="color:var(--red);font-weight:600">I have an account</button></div>`}
     <div class="opt2"><span>Give anonymously</span><button class="tg ${CK.anon?'on':''}" id="swA" aria-label="Give anonymously"></button></div>
     <label class="l" for="msg">Add a message (optional)</label><div class="field"><input id="msg" maxlength="60" placeholder="Merry Christmas, stay strong" value="${esc(CK.msg)}"></div>
-    <div class="split num"><div><span>To ${esc(w.name.split(' ')[0])}'s wish</span><b>${fmt(total*SPLIT)}</b></div><div><span>To Ayo</span><b>${fmt(total*(1-SPLIT))}</b></div></div>
     <div class="total num"><span>Total</span><span>${fmt(total)}</span></div>
     <div class="err" id="ckErr">${esc(CK.err)}</div>
     <button class="btn" id="payBtn" style="width:100%;max-width:none">Pay ${fmt(total)}</button>
-    <div class="muted" style="text-align:center;margin-top:10px">You will pay on Bachs's secure page. Half goes to the wish and is paid to the supplier. Half keeps Ayo running.</div>`;
+    <div class="muted" style="text-align:center;margin-top:10px">You will pay on Bachs's secure page.</div>`;
     $('#qm').onclick=()=>{S.qty=Math.max(minQty(g),S.qty-1);draw()};$('#qp').onclick=()=>{S.qty=Math.min(10,S.qty+1);draw()};
     $('#swA').onclick=()=>{CK.anon=!CK.anon;draw()};
     $('#msg').oninput=e=>CK.msg=e.target.value;
