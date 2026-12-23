@@ -367,3 +367,19 @@ a.btn{text-decoration:none}
 .wallet strong{font:800 34px var(--display);color:var(--bar);letter-spacing:-.02em}
 .wallet .wsub{color:#CFC8AE;font-size:13px;line-height:1.4}
 .wallet .btn:disabled{opacity:.5}
+
+/* swipe hint */
+.stack{margin-bottom:38px}
+.swipehint{position:absolute;left:0;right:0;bottom:-34px;display:flex;align-items:center;justify-content:center;gap:12px;font-weight:700;font-size:13px;color:var(--ink);opacity:.8;pointer-events:none;letter-spacing:.01em}
+.swipehint .ar{font-size:24px;line-height:1;color:var(--red);font-weight:800}
+.swipehint .l{animation:nudgeL 1.3s ease-in-out infinite}
+.swipehint .r{animation:nudgeR 1.3s ease-in-out infinite}
+@keyframes nudgeL{0%,100%{transform:translateX(0)}50%{transform:translateX(-7px)}}
+@keyframes nudgeR{0%,100%{transform:translateX(0)}50%{transform:translateX(7px)}}
+.card.nudge{animation:cardNudge 1.5s ease-in-out .9s 2}
+@keyframes cardNudge{0%,100%{transform:translateX(0) rotate(0)}30%{transform:translateX(-26px) rotate(-1.6deg)}65%{transform:translateX(26px) rotate(1.6deg)}}
+@media (prefers-reduced-motion:reduce){.swipehint .ar,.card.nudge{animation:none}}
+
+.swipehint.done .ar{animation:none;opacity:.45}
+.swipehint.done{font-weight:600}
+.circ:disabled{opacity:.4}

@@ -1,6 +1,7 @@
 -- checks for 0004 wallet (run after security_tests_0002.sql)
 -- give Alice a wish with 5,000 naira raised, and Bob one with nothing
-update wishes set owner='aaaaaaaa-0000-0000-0000-000000000001', raised_kobo=500000 where id=(select id from wishes where status='live' limit 1);
+update wishes set raised_kobo=0 where owner='aaaaaaaa-0000-0000-0000-000000000001';
+update wishes set raised_kobo=500000 where id=(select id from wishes where owner='aaaaaaaa-0000-0000-0000-000000000001' order by created_at limit 1);
 select t('alice sees her wallet','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select case when (my_wallet()->>'available_kobo')::bigint=500000 then 1 else (1/(random()*0)::int) end$$,false);
 select t('stranger has no wallet','anon',null,'select my_wallet()',true);
 select t('user cannot read wallet_numbers directly','authenticated','bbbbbbbb-0000-0000-0000-000000000002',$$select wallet_numbers('aaaaaaaa-0000-0000-0000-000000000001')$$,true);

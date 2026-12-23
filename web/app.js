@@ -155,6 +155,8 @@ function card(w,cls){
     <div class="row"><span class="muted num">${fmt(w.raised)} raised · ${w.gifters} gifters</span><span class="muted">${w.days} days left</span></div>
     <div class="wall">${wall||'<em>Be the first to send a gift</em>'}</div></div></article>`;
 }
+let swiped=false;try{swiped=localStorage.getItem('ayo_swiped')==='1'}catch(e){}
+function markSwiped(){if(swiped)return;swiped=true;try{localStorage.setItem('ayo_swiped','1')}catch(e){}const h=$('#swipeHint');if(h)h.classList.add('done');const t=$('#pagerTxt');if(t)t.textContent=(S.i+1)+' of '+wishes.length}
 function renderStack(){
   const st=$('#stack'),live=wishes;
   const msg=(t,p,btn)=>{st.innerHTML=`<div class="empty"><div><div class="xmas" style="font-size:30px">${t}</div><p style="margin:8px 0 16px">${p}</p>${btn||''}</div></div>`;$('#actions').style.display='none'};
@@ -163,7 +165,9 @@ function renderStack(){
   if(S.i>=live.length){msg('All heard!','New wishes arrive every day.','<button class="btn dark" id="again" style="max-width:220px;margin:auto">Start again</button>');$('#again').onclick=()=>{S.i=0;$('#actions').style.display='';renderStack()};return}
   $('#actions').style.display='';
   const w=live[S.i],n=live[S.i+1];
-  st.innerHTML=(n?card(n,'back'):'')+card(w);attachDrag(st.lastElementChild);
+  st.innerHTML=(n?card(n,'back'):'')+card(w)+`<div class="swipehint${swiped?' done':''}" id="swipeHint" aria-live="polite"><span class="ar l">&#8249;&#8249;</span><span id="pagerTxt">${swiped?(S.i+1)+' of '+live.length:'Swipe for more wishes'}</span><span class="ar r">&#8250;&#8250;</span></div>`;
+  const top=st.querySelector('.card:last-of-type')||st.lastElementChild;attachDrag(top);
+  if(!swiped&&live.length>1){top.classList.add('nudge');top.addEventListener('animationend',()=>top.classList.remove('nudge'),{once:true})}
 }
 function renderTray(){
   $('#tray').innerHTML=GIFTS.map(g=>`<button class="tile ${S.sel===g.id?'on':''}" data-g="${g.id}">${tint(g.id)}<b>${g.name}</b><span class="num">${fmt(g.price)}</span></button>`).join('');
@@ -194,11 +198,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-play
 function attachDrag(el){let sx=0,dx=0,drag=false;const g=el.querySelector('.stamp.g'),s=el.querySelector('.stamp.s');
   el.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag=true;sx=e.clientX;el.classList.add('dragging');el.setPointerCapture(e.pointerId)});
   el.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;el.style.transform=`translateX(${dx}px) rotate(${dx/22}deg)`;g.style.opacity=Math.max(0,Math.min(1,dx/90));s.style.opacity=Math.max(0,Math.min(1,-dx/90))});
-  const end=()=>{if(!drag)return;drag=false;el.classList.remove('dragging');
+  const end=()=>{if(!drag)return;drag=false;el.classList.remove('dragging');if(Math.abs(dx)>40)markSwiped();
     if(dx>90){el.style.transform='';g.style.opacity=s.style.opacity=0;requestSend()}else if(dx<-90){fly(-1)}else{el.style.transform='';g.style.opacity=s.style.opacity=0}dx=0};
   el.addEventListener('pointerup',end);el.addEventListener('pointercancel',end)}
-function fly(dir){$('#shared').hidden=true;const el=$('#stack .card:last-child');if(!el||el.classList.contains('empty'))return;stopVoice();el.style.transform=`translateX(${dir*480}px) rotate(${dir*18}deg)`;el.style.opacity=0;setTimeout(()=>{S.i++;renderStack()},260)}
-$('#bSkip').onclick=()=>fly(-1);$('#bGift').onclick=()=>requestSend();
+function fly(dir){markSwiped();$('#shared').hidden=true;const el=$('#stack .card:last-of-type');if(!el||el.classList.contains('empty'))return;stopVoice();el.style.transform=`translateX(${dir*480}px) rotate(${dir*18}deg)`;el.style.opacity=0;setTimeout(()=>{S.i++;renderStack()},260)}
+function goPrev(){if(S.i<=0){toast('This is the first wish');return}markSwiped();stopVoice();$('#shared').hidden=true;S.i--;renderStack()}
+$('#bPrev').onclick=goPrev;$('#bSkip').onclick=()=>fly(-1);
+document.addEventListener('keydown',e=>{if(S.tab!=='wishes'||sheet.classList.contains('on')||/INPUT|TEXTAREA|SELECT/.test((e.target||{}).tagName||''))return;if(e.key==='ArrowLeft')goPrev();else if(e.key==='ArrowRight')fly(-1)});$('#bGift').onclick=()=>requestSend();
 
 /* ---------- auth ---------- */
 function openAuth(after,mode){
@@ -435,7 +441,7 @@ function renderAdmin(){
 }
 
 /* ---------- make a wish ---------- */
-let mr=null,recStream=null,chunks=[],recBlob=null,recType='',rt=0,rtimer=null,mkMode='voice';
+let lastWishId=null,mr=null,recStream=null,chunks=[],recBlob=null,recType='',rt=0,rtimer=null,mkMode='voice';
 function stopRec(){clearInterval(rtimer);rtimer=null;if(mr&&mr.state!=='inactive')mr.stop()}
 $('#mic').onclick=async function(){
   const mic=this,txt=$('#recText');
@@ -475,13 +481,15 @@ $('#submitWish').onclick=async()=>{
       const up=await sb.storage.from('voices').upload(path,recBlob,{contentType:recType||'audio/webm',upsert:false});
       if(up.error)throw new Error('Could not upload your voice note. Try again, or choose Text only.');
     }
-    const {error}=await sb.from('wishes').insert({owner:me.id,person_name:me.name,place,wish:wish.slice(0,200),need:need.slice(0,60),goal_kobo:goal*100,pay_to:payTo.slice(0,60),voice_path:path,voice_seconds:path?Math.min(30,Math.max(1,rt)):null});
-    if(error)throw new Error('Could not send your wish. Check the details and try again.');
+    const {data:ins,error}=await sb.from('wishes').insert({owner:me.id,status:'live',person_name:me.name,place,wish:wish.slice(0,200),need:need.slice(0,60),goal_kobo:goal*100,pay_to:payTo.slice(0,60),voice_path:path,voice_seconds:path?Math.min(30,Math.max(1,rt)):null}).select('id').single();
+    if(error){console.error('wish insert failed',error);throw new Error(/row-level security|policy/i.test(error.message||'')?'Your wish was blocked by the server rules. The latest database update (0005) has not been applied yet.':'Could not post your wish. Check the details and try again.')}
+    lastWishId=ins&&ins.id;await Promise.all([loadWishes(),loadMe()]);renderStack();
     $('#makeForm').hidden=true;$('#makeDone').hidden=false;
   }catch(e){err.textContent=e.message}
-  btn.disabled=false;btn.textContent='Send for verification';
+  btn.disabled=false;btn.textContent='Post my wish';
 };
-$('#makeBack').onclick=()=>{$('#makeForm').hidden=false;$('#makeDone').hidden=true;recBlob=null;$('#wishIn').value='';$('#placeIn').value='';$('#amtIn').value='';$('#payTo').value='';$('#recText').textContent='Tap to record a 15 second hello';go('wishes')};
+$('#shareNew').onclick=()=>{const w=findWish(lastWishId);if(w)openShare(w)};
+$('#makeBack').onclick=()=>{$('#makeForm').hidden=false;$('#makeDone').hidden=true;recBlob=null;$('#wishIn').value='';$('#placeIn').value='';$('#amtIn').value='';$('#payTo').value='Merry Christmas';$('#recText').textContent='Tap to record a 15 second hello';go('wishes')};
 
 /* ---------- gift wall ---------- */
 function ago(t){const m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
