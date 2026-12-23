@@ -28,7 +28,7 @@ If a secret ever leaks, rotate it straight away in its dashboard.
 1. Left menu: **SQL Editor** > **New query**.
 2. Paste the whole of `supabase/migrations/0001_init.sql` and press **Run**. It should say "Success".
 3. New query again. Paste the whole of `supabase/migrations/0002_additions.sql` and press **Run**.
-   Then do the same, one at a time, with `supabase/migrations/0003_bachs.sql` and `supabase/migrations/0004_wallet.sql`.
+   Then do the same, one at a time, with `supabase/migrations/0003_bachs.sql`, `0004_wallet.sql` and `0005_instant_wishes.sql`.
 4. Open **Table Editor**. Every table should show **RLS enabled**. If one does not, stop and ask.
 
 ## 3. Sign-in settings
@@ -93,7 +93,7 @@ The file `web/_headers` adds the website's security rules. Do not delete it.
 
 ## 11. Try it (test money only)
 1. Open your site, create an account, confirm the email, then make yourself admin (step 4).
-2. Make a wish (text only is easiest). Open **Me > Admin panel**, tick the checks and press **Give verified badge**. The wish goes live.
+2. Make a wish (text only is easiest). It goes live straight away. To give it a verified badge, open **Me > Admin panel**, tick the checks and press **Give verified badge**.
 3. In a private window (or another phone) open the site, send a gift. On Bachs's page pay with a sandbox test method (see Bachs's "Testing" docs).
 4. You should land back on the site with the animation. In **Table Editor > gifts** the row says `paid`, and the wish's `raised_kobo` rose by half the amount.
 If the gift stays `pending`, the webhook URL or signing secret in step 8 is wrong. Check **Edge Functions > bachs-webhook > Logs**.
@@ -120,4 +120,4 @@ If paying fails at the start, check **Edge Functions > init-gift > Logs**.
 - Test live payments with a small amount of your own money first.
 
 ## Running the security checks
-`tests/` holds 84 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `0003_bachs.sql`, `0004_wallet.sql`, `security_tests.sql`, `security_tests_0002.sql`, `security_tests_0004.sql`. The webhook signature check was tested with 11 checks. The website and the Supabase/Bachs connection were tested with simulated responses only, and the Bachs request format follows docs.bachs.io as I read it. It was not run against a real Bachs account. The first real test is step 11.
+`tests/` holds 84 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `0003_bachs.sql`, `0004_wallet.sql`, `0005_instant_wishes.sql`, `security_tests.sql`, `security_tests_0002.sql`, `security_tests_0004.sql`. The webhook signature check was tested with 11 checks. The website and the Supabase/Bachs connection were tested with simulated responses only, and the Bachs request format follows docs.bachs.io as I read it. It was not run against a real Bachs account. The first real test is step 11.

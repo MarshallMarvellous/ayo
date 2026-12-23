@@ -435,7 +435,7 @@ function renderAdmin(){
 }
 
 /* ---------- make a wish ---------- */
-let mr=null,recStream=null,chunks=[],recBlob=null,recType='',rt=0,rtimer=null,mkMode='voice';
+let lastWishId=null,mr=null,recStream=null,chunks=[],recBlob=null,recType='',rt=0,rtimer=null,mkMode='voice';
 function stopRec(){clearInterval(rtimer);rtimer=null;if(mr&&mr.state!=='inactive')mr.stop()}
 $('#mic').onclick=async function(){
   const mic=this,txt=$('#recText');
@@ -475,13 +475,15 @@ $('#submitWish').onclick=async()=>{
       const up=await sb.storage.from('voices').upload(path,recBlob,{contentType:recType||'audio/webm',upsert:false});
       if(up.error)throw new Error('Could not upload your voice note. Try again, or choose Text only.');
     }
-    const {error}=await sb.from('wishes').insert({owner:me.id,person_name:me.name,place,wish:wish.slice(0,200),need:need.slice(0,60),goal_kobo:goal*100,pay_to:payTo.slice(0,60),voice_path:path,voice_seconds:path?Math.min(30,Math.max(1,rt)):null});
+    const {data:ins,error}=await sb.from('wishes').insert({owner:me.id,status:'live',person_name:me.name,place,wish:wish.slice(0,200),need:need.slice(0,60),goal_kobo:goal*100,pay_to:payTo.slice(0,60),voice_path:path,voice_seconds:path?Math.min(30,Math.max(1,rt)):null}).select('id').single();
     if(error)throw new Error('Could not send your wish. Check the details and try again.');
+    lastWishId=ins&&ins.id;await Promise.all([loadWishes(),loadMe()]);renderStack();
     $('#makeForm').hidden=true;$('#makeDone').hidden=false;
   }catch(e){err.textContent=e.message}
   btn.disabled=false;btn.textContent='Send for verification';
 };
-$('#makeBack').onclick=()=>{$('#makeForm').hidden=false;$('#makeDone').hidden=true;recBlob=null;$('#wishIn').value='';$('#placeIn').value='';$('#amtIn').value='';$('#payTo').value='';$('#recText').textContent='Tap to record a 15 second hello';go('wishes')};
+$('#shareNew').onclick=()=>{const w=findWish(lastWishId);if(w)openShare(w)};
+$('#makeBack').onclick=()=>{$('#makeForm').hidden=false;$('#makeDone').hidden=true;recBlob=null;$('#wishIn').value='';$('#placeIn').value='';$('#amtIn').value='';$('#payTo').value='Merry Christmas';$('#recText').textContent='Tap to record a 15 second hello';go('wishes')};
 
 /* ---------- gift wall ---------- */
 function ago(t){const m=Math.max(1,Math.round((Date.now()-t)/60000));return m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'}
