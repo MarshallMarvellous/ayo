@@ -361,3 +361,9 @@ a.btn{text-decoration:none}
   .big{width:300px;height:300px}
 }
 @media (min-width:1500px){.app{max-width:1360px}.xmas{font-size:108px}}
+
+.wallet{background:var(--black);color:#fff;border-radius:22px;padding:18px;margin:12px 0;display:grid;gap:4px}
+.wallet small{color:#CFC8AE;font-weight:600}
+.wallet strong{font:800 34px var(--display);color:var(--bar);letter-spacing:-.02em}
+.wallet .wsub{color:#CFC8AE;font-size:13px;line-height:1.4}
+.wallet .btn:disabled{opacity:.5}

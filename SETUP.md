@@ -28,7 +28,7 @@ If a secret ever leaks, rotate it straight away in its dashboard.
 1. Left menu: **SQL Editor** > **New query**.
 2. Paste the whole of `supabase/migrations/0001_init.sql` and press **Run**. It should say "Success".
 3. New query again. Paste the whole of `supabase/migrations/0002_additions.sql` and press **Run**.
-   Then do the same with `supabase/migrations/0003_bachs.sql`.
+   Then do the same, one at a time, with `supabase/migrations/0003_bachs.sql` and `supabase/migrations/0004_wallet.sql`.
 4. Open **Table Editor**. Every table should show **RLS enabled**. If one does not, stop and ask.
 
 ## 3. Sign-in settings
@@ -99,7 +99,14 @@ The file `web/_headers` adds the website's security rules. Do not delete it.
 If the gift stays `pending`, the webhook URL or signing secret in step 8 is wrong. Check **Edge Functions > bachs-webhook > Logs**.
 If paying fails at the start, check **Edge Functions > init-gift > Logs**.
 
-## 12. Money flow and paying out (important)
+## 12. Balances and withdrawals (how paying people works)
+- Every person sees **Your balance** in the **Me** tab. It is the wish share (50%) of every gift their wishes received, minus what they already withdrew.
+- They tap **Withdraw**, enter an amount (smallest is N1,000), their bank, account number and account name, and send the request. Only one request can wait at a time.
+- You see it in **Admin panel > Withdrawals to pay**. Send the money from your own bank or Bachs balance, check the account name matches, then tap **I have sent the money**. If something is wrong, tap **Reject** with a reason, and the money goes back to their balance.
+- **Why payouts are manual:** Bachs payouts can only send money to your own bank accounts, not to your users' accounts. Paying many people automatically needs Bachs's Connect product (each person becomes a connected account) or a different payout provider. Ask Bachs support whether Connect is open to you.
+- Holding people's money and paying it out can bring legal and tax duties (and verification of who you pay). Get advice before using live money.
+
+## 12b. Money flow and paying out (important)
 - Bachs collects the full gift. In this build the 50% for the person is only **counted** in the database. Paying the supplier or person is a separate, manual step at first, done from your Bachs balance.
 - Holding and passing on other people's money can bring legal and tax duties. Get proper advice before taking live money.
 - Going live with Bachs needs their verification of you or your business. Until then, stay in the sandbox.
@@ -113,4 +120,4 @@ If paying fails at the start, check **Edge Functions > init-gift > Logs**.
 - Test live payments with a small amount of your own money first.
 
 ## Running the security checks
-`tests/` holds 58 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `0003_bachs.sql`, `security_tests.sql`, `security_tests_0002.sql`. The webhook signature check was tested with 11 checks. The website and the Supabase/Bachs connection were tested with simulated responses only, and the Bachs request format follows docs.bachs.io as I read it. It was not run against a real Bachs account. The first real test is step 11.
+`tests/` holds 84 checks of the database rules (a stranger cannot read private data, a user cannot verify themselves, fake gifts, read others' gifts, or upload into another person's folder, and so on). They were run against a local Postgres copy of Supabase. Order: `supabase_stub.sql`, `0001_init.sql`, `0002_additions.sql`, `0003_bachs.sql`, `0004_wallet.sql`, `security_tests.sql`, `security_tests_0002.sql`, `security_tests_0004.sql`. The webhook signature check was tested with 11 checks. The website and the Supabase/Bachs connection were tested with simulated responses only, and the Bachs request format follows docs.bachs.io as I read it. It was not run against a real Bachs account. The first real test is step 11.

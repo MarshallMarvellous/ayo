@@ -1,0 +1,31 @@
+-- checks for 0004 wallet (run after security_tests_0002.sql)
+-- give Alice a wish with 5,000 naira raised, and Bob one with nothing
+update wishes set owner='aaaaaaaa-0000-0000-0000-000000000001', raised_kobo=500000 where id=(select id from wishes where status='live' limit 1);
+select t('alice sees her wallet','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select case when (my_wallet()->>'available_kobo')::bigint=500000 then 1 else (1/(random()*0)::int) end$$,false);
+select t('stranger has no wallet','anon',null,'select my_wallet()',true);
+select t('user cannot read wallet_numbers directly','authenticated','bbbbbbbb-0000-0000-0000-000000000002',$$select wallet_numbers('aaaaaaaa-0000-0000-0000-000000000001')$$,true);
+select t('bob cannot withdraw with no balance','authenticated','bbbbbbbb-0000-0000-0000-000000000002',$$select request_withdrawal(100000,'GTBank','0123456789','Bob Ade')$$,true);
+select t('stranger cannot request','anon',null,$$select request_withdrawal(100000,'GTBank','0123456789','X Y')$$,true);
+select t('below minimum refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(99999,'GTBank','0123456789','Alice Obi')$$,true);
+select t('more than balance refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(500001,'GTBank','0123456789','Alice Obi')$$,true);
+select t('bad account number refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(100000,'GTBank','12345','Alice Obi')$$,true);
+select t('letters in account number refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(100000,'GTBank','01234abcde','Alice Obi')$$,true);
+select t('direct insert into withdrawals refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$insert into withdrawals(user_id,user_name,amount_kobo,bank_name,account_number,account_name) values ('aaaaaaaa-0000-0000-0000-000000000001','Alice',100000,'GTBank','0123456789','Alice')$$,true);
+select t('alice withdraws 2,000','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(200000,'GTBank','0123456789','Alice Obi')$$,false);
+select t('second pending request refused','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(100000,'GTBank','0123456789','Alice Obi')$$,true);
+select t('balance dropped by pending amount','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select case when (my_wallet()->>'available_kobo')::bigint=300000 then 1 else (1/(random()*0)::int) end$$,false);
+select t('alice sees her request','authenticated','aaaaaaaa-0000-0000-0000-000000000001','select * from withdrawals',false,1);
+select t('bob cannot see alice request','authenticated','bbbbbbbb-0000-0000-0000-000000000002','select * from withdrawals',false,0);
+select t('stranger cannot read withdrawals','anon',null,'select * from withdrawals',true);
+select t('alice cannot approve her own request','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select admin_set_withdrawal((select id from withdrawals limit 1),'paid','x')$$,true);
+select t('alice cannot edit withdrawals directly','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$update withdrawals set status='paid'$$,true);
+select t('admin sees all requests','authenticated','cccccccc-0000-0000-0000-000000000003','select * from withdrawals',false,1);
+select t('admin rejects: balance comes back','authenticated','cccccccc-0000-0000-0000-000000000003',$$select admin_set_withdrawal((select id from withdrawals limit 1),'rejected','wrong account')$$,false);
+select t('available is full again','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select case when (my_wallet()->>'available_kobo')::bigint=500000 then 1 else (1/(random()*0)::int) end$$,false);
+select t('alice withdraws again after reject','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select request_withdrawal(500000,'Access Bank','0987654321','Alice Obi')$$,false);
+select t('admin marks paid','authenticated','cccccccc-0000-0000-0000-000000000003',$$select admin_set_withdrawal((select id from withdrawals where status='pending' limit 1),'paid','sent')$$,false);
+select t('paid cannot be changed again','authenticated','cccccccc-0000-0000-0000-000000000003',$$select admin_set_withdrawal((select id from withdrawals where status='paid' limit 1),'rejected','oops')$$,true);
+select t('paid money stays out of balance','authenticated','aaaaaaaa-0000-0000-0000-000000000001',$$select case when (my_wallet()->>'available_kobo')::bigint=0 and (my_wallet()->>'withdrawn_kobo')::bigint=500000 then 1 else (1/(random()*0)::int) end$$,false);
+select t('admin_stats shows waiting count','authenticated','cccccccc-0000-0000-0000-000000000003',$$select case when (admin_stats()->>'withdrawals_waiting')::int=0 then 1 else (1/(random()*0)::int) end$$,false);
+select label, 'FAIL', note from test_log where not ok;
+select count(*) filter (where not ok) as failures, count(*) as total from test_log;

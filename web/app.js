@@ -66,7 +66,7 @@ const sb=configured?window.supabase.createClient(CFG.SUPABASE_URL,CFG.SUPABASE_A
 const SITE=(CFG.SITE_URL||location.origin).replace(/\/$/,'');
 
 /* ---------- state ---------- */
-let wishes=[],wall=[],myGifts=[],myWishes=[],adminWishes=[],adminStats=null;
+let wishes=[],wall=[],myGifts=[],myWishes=[],adminWishes=[],adminStats=null,wallet=null,myWd=[],adminWd=[];
 let me=null,isAdm=false,freshWall=false;
 const S={i:0,sel:'tree',qty:1,tab:'wishes',filter:'all',playing:null,timer:null,audio:null};
 const user=()=>me, isAdmin=()=>isAdm;
@@ -333,8 +333,42 @@ function playGift(w,g,qty,msg,fromReturn){
 /* ---------- me ---------- */
 async function loadMe(){
   if(!sb||!me)return;
-  const [g,w]=await Promise.all([sb.from('my_gifts').select('*').order('paid_at',{ascending:false}).limit(50),sb.from('wishes').select('*').eq('owner',me.id).order('created_at',{ascending:false}).limit(20)]);
-  myGifts=g.data||[];myWishes=(w.data||[]).map(r=>mapWish(r));
+  const [g,w,wl,wd]=await Promise.all([sb.from('my_gifts').select('*').order('paid_at',{ascending:false}).limit(50),sb.from('wishes').select('*').eq('owner',me.id).order('created_at',{ascending:false}).limit(20),sb.rpc('my_wallet'),sb.from('withdrawals').select('*').eq('user_id',me.id).order('created_at',{ascending:false}).limit(20)]);
+  myGifts=g.data||[];myWishes=(w.data||[]).map(r=>mapWish(r));wallet=wl.data||null;myWd=wd.data||[];
+}
+const WD_LABEL={pending:'Waiting to be paid',paid:'Paid',rejected:'Rejected'};
+const BANKS=['Access Bank','Citibank Nigeria','Ecobank Nigeria','Fidelity Bank','First Bank of Nigeria','First City Monument Bank (FCMB)','Globus Bank','Guaranty Trust Bank (GTBank)','Heritage Bank','Keystone Bank','Kuda Microfinance Bank','Lotus Bank','Moniepoint Microfinance Bank','Opay','Palmpay','Parallex Bank','Polaris Bank','Providus Bank','Stanbic IBTC Bank','Standard Chartered Bank','Sterling Bank','SunTrust Bank','TAJ Bank','Titan Trust Bank','Union Bank','United Bank for Africa (UBA)','Unity Bank','Wema Bank','Zenith Bank'];
+const MIN_WD=1000;   // naira. The database enforces the same minimum.
+function walletHTML(){
+  const a=wallet?wallet.available_kobo/100:0,pend=wallet?wallet.pending_kobo/100:0,has=myWd.some(x=>x.status==='pending');
+  return `<div class="wallet"><small>Your balance</small><strong class="num">${fmt(a)}</strong>
+    <span class="wsub">${pend?fmt(pend)+' waiting to be paid to your bank. ':''}This is what your wishes have received.</span>
+    <button class="btn" id="wdBtn" ${has||a<MIN_WD?'disabled':''} style="width:100%;max-width:none;margin-top:10px">${has?'Withdrawal waiting':'Withdraw'}</button>
+    ${!has&&a<MIN_WD?`<span class="wsub">You can withdraw from ${fmt(MIN_WD)}.</span>`:''}</div>`;
+}
+function openWithdraw(){
+  const a=wallet?Math.floor(wallet.available_kobo/100):0;
+  openSheet(`<h2>Withdraw to your bank</h2><div class="muted">Available: <b class="num" style="color:var(--ink)">${fmt(a)}</b>. Smallest withdrawal: ${fmt(MIN_WD)}.</div>
+   <label class="l" for="wdAmt">Amount (₦)</label><div class="field"><input id="wdAmt" inputmode="numeric" value="${a}" maxlength="9"></div>
+   <label class="l" for="wdBank">Bank</label><div class="field"><input id="wdBank" list="bankList" placeholder="Start typing your bank" maxlength="60" autocomplete="off"><datalist id="bankList">${BANKS.map(b=>`<option value="${esc(b)}">`).join('')}</datalist></div>
+   <label class="l" for="wdNo">Account number</label><div class="field"><input id="wdNo" inputmode="numeric" maxlength="10" placeholder="10 digits" autocomplete="off"></div>
+   <label class="l" for="wdName">Account name</label><div class="field"><input id="wdName" maxlength="60" placeholder="Exactly as your bank shows it" autocomplete="off"></div>
+   <div class="err" id="wdErr" role="alert"></div>
+   <button class="btn" id="wdGo" style="width:100%;max-width:none">Request withdrawal</button>
+   <div class="muted" style="text-align:center;margin-top:10px">Payouts are sent to your bank by our team. Check your details twice, because a wrong account number can send money to someone else.</div>`);
+  $('#wdGo').onclick=async()=>{
+    const err=$('#wdErr'),btn=$('#wdGo'),amt=parseInt($('#wdAmt').value.replace(/\D/g,''),10)||0,bank=$('#wdBank').value.trim(),no=$('#wdNo').value.trim(),nm=$('#wdName').value.trim();
+    err.textContent='';
+    if(amt<MIN_WD){err.textContent='The smallest withdrawal is '+fmt(MIN_WD)+'.';return}
+    if(amt>a){err.textContent='That is more than your balance.';return}
+    if(bank.length<2){err.textContent='Choose your bank.';return}
+    if(!/^\d{10}$/.test(no)){err.textContent='The account number must be 10 digits.';return}
+    if(nm.length<2){err.textContent='Enter the account name.';return}
+    btn.disabled=true;btn.textContent='Sending…';
+    const {error}=await sb.rpc('request_withdrawal',{p_amount_kobo:amt*100,p_bank_name:bank,p_account_number:no,p_account_name:nm});
+    if(error){err.textContent=error.message&&!/^(permission|new row|JWT|PGRST)/i.test(error.message)?error.message:'Could not send the request. Try again.';btn.disabled=false;btn.textContent='Request withdrawal';return}
+    closeSheet();toast('Withdrawal requested');await loadMe();renderMe();
+  };
 }
 const STATUS_LABEL=w=>w.status==='closed'?'Closed':w.status==='live'?(w.verified?'Live and verified':'Live'):'Waiting for verification';
 function renderMe(){
@@ -346,19 +380,22 @@ function renderMe(){
   const total=myGifts.reduce((a,s)=>a+s.amount_kobo/100,0);
   el.innerHTML=`<div class="prof"><div class="av">${esc(u.name[0].toUpperCase())}</div><div><b style="font:700 18px var(--display)">${esc(u.name)}</b><small>${esc(u.email)}</small></div></div>
    <div class="sum"><div><small>Total given</small><strong class="num">${fmt(total)}</strong></div><div><small>Gifts sent</small><strong class="num">${myGifts.reduce((a,s)=>a+s.qty,0)}</strong></div></div>
+   ${walletHTML()}
    ${myWishes.length?`<div class="trayh" style="margin-top:0"><b>My wishes</b></div>${myWishes.map(w=>`<div class="li"><div style="min-width:0"><b>${esc(w.need)}</b><span class="muted">${STATUS_LABEL(w)} · ${fmt(w.raised)} of ${fmt(w.goal)}</span></div>${w.status==='live'?`<button class="btn sec" style="margin-left:auto;padding:8px 14px;min-height:0" data-share="${w.id}">Share</button>`:''}</div>`).join('')}`:''}
-   <div class="trayh" style="margin-top:${myWishes.length?'18px':'0'}"><b>My gifts</b></div>
+   ${myWd.length?`<div class="trayh" style="margin-top:${myWishes.length?'18px':'0'}"><b>My withdrawals</b></div>${myWd.map(x=>`<div class="li"><div style="min-width:0"><b class="num">${fmt(x.amount_kobo/100)}</b><span class="muted">${esc(x.bank_name)} · ${esc(x.account_number.slice(0,3))}****${esc(x.account_number.slice(-3))} · ${WD_LABEL[x.status]}${x.status==='rejected'&&x.admin_note?': '+esc(x.admin_note):''}</span></div></div>`).join('')}`:''}
+   <div class="trayh" style="margin-top:${myWishes.length||myWd.length?'18px':'0'}"><b>My gifts</b></div>
    ${myGifts.length?myGifts.map(s=>G(s.gift_type)?`<div class="li">${tint(s.gift_type).replace('<svg','<svg class="ga"')}<div><b>${s.qty>1?s.qty+' × ':''}${G(s.gift_type).name}</b><span class="muted">to ${esc(s.to_first_name)}${s.message?' · "'+esc(s.message)+'"':''}</span></div><span class="amt num">${fmt(s.amount_kobo/100)}</span></div>`:'').join(''):'<div class="muted" style="padding:16px 0">No gifts yet. Send your first one from the Wishes tab.</div>'}
    ${isAdm?'<button class="btn sec" id="adm" style="width:100%;max-width:none;margin-top:14px">Admin panel</button>':''}<button class="btn sec" id="out" style="width:100%;max-width:none;margin-top:8px">Log out</button>`;
   const a=$('#adm');if(a)a.onclick=()=>go('admin');
+  const wb=$('#wdBtn');if(wb)wb.onclick=openWithdraw;
   $('#out').onclick=logout;
 }
 
 /* ---------- admin (the server decides who is an admin; the buttons below only work for real admins) ---------- */
 async function loadAdmin(){
   if(!sb||!isAdm)return;
-  const [w,s]=await Promise.all([sb.from('wishes').select('*').order('created_at',{ascending:false}).limit(100),sb.rpc('admin_stats')]);
-  adminWishes=(w.data||[]).map(r=>mapWish(r));adminStats=s.data||null;
+  const [w,s,d]=await Promise.all([sb.from('wishes').select('*').order('created_at',{ascending:false}).limit(100),sb.rpc('admin_stats'),sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
+  adminWishes=(w.data||[]).map(r=>mapWish(r));adminStats=s.data||null;adminWd=d.data||[];
 }
 function renderAdmin(){
   if(!isAdmin()){$('#s-admin').innerHTML='';return}
@@ -366,6 +403,9 @@ function renderAdmin(){
   const list=adminWishes.filter(w=>S.filter==='all'||(S.filter==='pending'?!w.verified:w.verified));
   $('#s-admin').innerHTML=`<div class="head"><span class="tagadm">Admin</span></div><h1 class="t">Verification</h1><p class="sub">Give a verified badge once you have checked the person and their quote. The wish goes live when you do.</p>
    <div class="sum"><div><small>Waiting</small><strong class="num">${st.waiting}</strong></div><div><small>Verified</small><strong class="num">${st.verified}</strong></div><div style="grid-column:1/-1;background:var(--black);color:#fff;border-color:var(--black)"><small style="color:#CFC8AE">Ayo earnings (${Math.round((1-SPLIT)*100)}% of gifts)</small><strong class="num" style="color:var(--bar)">${fmt(st.platform_kobo/100)}</strong><small style="color:#CFC8AE">${fmt(st.gifted_kobo/100)} gifted in total</small></div></div>
+   ${adminWd.filter(x=>x.status==='pending').length?`<div class="trayh" style="margin-top:0"><b>Withdrawals to pay</b></div>${adminWd.filter(x=>x.status==='pending').map(x=>`<div class="acard" data-wd="${x.id}"><div class="head2"><div class="av">${esc(initials(x.user_name))}</div><div style="min-width:0"><b>${esc(x.user_name)}</b><div class="muted num">${fmt(x.amount_kobo/100)}</div></div></div>
+     <p class="muted" style="margin:0 0 10px">${esc(x.bank_name)}<br><b class="num" style="color:var(--ink)">${esc(x.account_number)}</b><br>${esc(x.account_name)}</p>
+     <button class="btn" data-wdact="paid">I have sent the money</button><button class="btn sec" data-wdact="rejected" style="margin-top:8px">Reject</button></div>`).join('')}`:''}
    <div class="filters">${[['all','All'],['pending','Waiting'],['verified','Verified']].map(f=>`<button class="${S.filter===f[0]?'on':''}" data-f="${f[0]}">${f[1]}</button>`).join('')}</div>
    ${list.map(w=>{const missing=Object.entries({id:'ID',phone:'phone',quote:'quote'}).filter(([k])=>!w.docs[k]).map(x=>x[1]);
     return `<div class="acard" data-id="${w.id}"><div class="head2"><div class="av">${esc(w.init)}</div><div style="min-width:0"><b>${esc(w.name)}${w.verified?`<span class="seal">${SEAL}</span>`:''}</b><div class="muted">${esc(w.need)} · ${fmt(w.goal)} · ${STATUS_LABEL(w)}</div></div></div>
@@ -377,6 +417,15 @@ function renderAdmin(){
         ${missing.length?`<div class="muted" style="margin-bottom:8px">Not yet checked: ${missing.join(', ')}</div>`:''}<button class="btn" data-act="give"><span class="seal" style="margin:0;vertical-align:-3px">${SEAL}</span>Give verified badge</button>`}
      ${w.status!=='closed'?`<button class="btn sec" data-act="close" style="margin-top:8px">Close this wish</button>`:''}</div>`}).join('')||'<div class="muted">Nothing here.</div>'}`;
   $$('.filters button').forEach(b=>b.onclick=()=>{S.filter=b.dataset.f;renderAdmin()});
+  $$('[data-wd]').forEach(c=>{const x=adminWd.find(y=>y.id===c.dataset.wd);if(!x)return;
+    c.querySelectorAll('[data-wdact]').forEach(b=>b.onclick=()=>{const st=b.dataset.wdact;
+      openSheet(`<h2>${st==='paid'?'Confirm payment':'Reject this request'}</h2><div class="muted">${st==='paid'?`Only confirm after you have sent <b class="num">${fmt(x.amount_kobo/100)}</b> to <b>${esc(x.account_name)}</b>, ${esc(x.bank_name)} ${esc(x.account_number)}.`:'The money goes back to the person\'s balance. Tell them why.'}</div>
+        <div class="field" style="margin-top:12px"><input id="wdNote" maxlength="200" placeholder="${st==='paid'?'Note (optional), such as your transfer reference':'Reason, shown to the person'}"></div><div class="err" id="wdnErr"></div>
+        <button class="btn" id="wdOk" style="width:100%;max-width:none">${st==='paid'?'Yes, mark as paid':'Reject request'}</button>`);
+      $('#wdOk').onclick=async()=>{const note=$('#wdNote').value.trim();if(st==='rejected'&&!note){$('#wdnErr').textContent='Give a short reason.';return}
+        $('#wdOk').disabled=true;const {error}=await sb.rpc('admin_set_withdrawal',{p_id:x.id,p_status:st,p_note:note});
+        if(error){$('#wdnErr').textContent='Could not save: '+(error.message||'try again');$('#wdOk').disabled=false;return}
+        closeSheet();toast(st==='paid'?'Marked as paid':'Request rejected');await loadAdmin();renderAdmin()}})});
   const run=async(p,ok)=>{const {error}=await p;if(error){toast('Not allowed or failed');return}toast(ok);await Promise.all([loadAdmin(),loadWishes()]);renderAdmin();renderStack()};
   $$('.acard').forEach(c=>{const w=adminWishes.find(x=>x.id===c.dataset.id);if(!w)return;
     c.querySelectorAll('[data-d]').forEach(i=>i.onchange=()=>run(sb.rpc('admin_set_docs',{p_wish:w.id,p_docs:{...w.docs,[i.dataset.d]:i.checked}}),'Saved'));
