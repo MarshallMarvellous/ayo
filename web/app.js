@@ -283,7 +283,7 @@ function openCheckout(){
           body:JSON.stringify({wish_id:w.id,gift_type:g.id,qty:S.qty,anonymous:CK.anon,message:CK.msg.trim(),guest_name:CK.name,guest_email:CK.email.trim()})});
         const j=await r.json().catch(()=>({}));
         if(!r.ok||!j.authorization_url)throw new Error(j.error||'Could not start the payment.');
-        if(!/^https:\/\/checkout\.bachs\.io\//.test(j.authorization_url))throw new Error('Unexpected payment address.');
+        if(!/^https:\/\/([a-z0-9-]+\.)*bachs\.io\//i.test(j.authorization_url))throw new Error('Unexpected payment address.');
         location.href=j.authorization_url;
       }catch(e){b.disabled=false;b.textContent='Gift '+fmt(total);showErr(e.message||'Could not start the payment.')}
     };
