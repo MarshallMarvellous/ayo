@@ -116,7 +116,7 @@ const NOSERVER='<div class="muted" style="padding:14px 0">This site is not conne
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200)}
 const sheet=$('#sheet'),scrim=$('#scrim');
 function openSheet(html){sheet.innerHTML='<div class="grab"></div>'+html;sheet.classList.add('on');scrim.classList.add('on')}
-function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on')}
+function closeSheet(){sheet.classList.remove('on');scrim.classList.remove('on');sheet.style.zIndex='';scrim.style.zIndex=''}
 scrim.onclick=closeSheet;
 
 /* ---------- tabs ---------- */
@@ -161,7 +161,7 @@ function renderStack(){
   const st=$('#stack'),live=wishes;
   const msg=(t,p,btn)=>{st.innerHTML=`<div class="empty"><div><div class="xmas" style="font-size:30px">${t}</div><p style="margin:8px 0 16px">${p}</p>${btn||''}</div></div>`;$('#actions').style.display='none'};
   if(!sb){msg('Almost ready','Add your Supabase details in config.js to load real wishes.');return}
-  if(!live.length){msg('No wishes yet','Be the first to make a wish. It goes live after our team verifies it.','<button class="btn dark" id="firstWish" style="max-width:220px;margin:auto">Make a wish</button>');$('#firstWish').onclick=()=>go('make');return}
+  if(!live.length){msg('No wishes yet','Be the first to make a wish. It goes live the moment you post it.','<button class="btn dark" id="firstWish" style="max-width:220px;margin:auto">Make a wish</button>');$('#firstWish').onclick=()=>go('make');return}
   if(S.i>=live.length){msg('All heard!','New wishes arrive every day.','<button class="btn dark" id="again" style="max-width:220px;margin:auto">Start again</button>');$('#again').onclick=()=>{S.i=0;$('#actions').style.display='';renderStack()};return}
   $('#actions').style.display='';
   const w=live[S.i],n=live[S.i+1];
@@ -331,7 +331,8 @@ function playGift(w,g,qty,msg,fromReturn){
   const big=$('#big');big.dataset.g=g.id;big.innerHTML=ART[g.id];
   const n=Math.min(g.rain*Math.min(qty,3),36);
   $('#rainbox').innerHTML=Array.from({length:n},()=>`<div class="rain" style="left:${Math.random()*92}%;--d:${2.6+Math.random()*2.4}s;--dl:${.2+Math.random()*2.4}s;--sz:${26+Math.random()*26}px;--r:${(Math.random()-.5)*540}deg">${tint(g.id)}</div>`).join('');
-  $('#fxtxt').innerHTML=`<h3>${qty>1?qty+' × ':''}${g.name} sent!</h3><p>to <b>${esc(w.name)}</b> · <span class="num">${fmt(g.price*qty)}</span></p><p class="muted2 num">${fmt(g.price*qty*SPLIT)} goes to their wish</p>${msg?`<p>"${esc(msg)}"</p>`:''}<div class="sc">Merry Christmas</div>`;
+  $('#fxtxt').innerHTML=`<h3>${qty>1?qty+' × ':''}${g.name} sent!</h3><p>to <b>${esc(w.name)}</b> · <span class="num">${fmt(g.price*qty)}</span></p><p class="muted2 num">${fmt(g.price*qty*SPLIT)} goes to their wish</p>${msg?`<p>"${esc(msg)}"</p>`:''}<div class="sc">Merry Christmas</div><div class="thx"><button class="btn gold" id="thxBtn" type="button">Share my gift</button></div>`;
+  $('#thxBtn').onclick=()=>openThanks(w,g,qty);
   confetti(3800);setTimeout(()=>confetti(2600),1300);
   $('#fxdone').onclick=()=>{fx.classList.remove('on');setTimeout(()=>{fx.hidden=true;$('#rainbox').innerHTML='';if(!fromReturn)S.i++;renderStack();drawTabs();renderWall();if(!user())setTimeout(guestPrompt,300)},350)};
 }
@@ -555,6 +556,28 @@ function drawShareCard(w){
   x.fillStyle='#fff';x.font=`700 28px ${FONT}`;x.textAlign='center';x.fillText('Hear their voice. Send a Christmas gift.',W/2,880);x.textAlign='left';
   return c.toDataURL('image/png');
 }
+function drawThanksCard(w,g,qty){
+  const W=720,H=900,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),first=w.name.split(' ')[0];
+  const bg=x.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#0F5B3A');bg.addColorStop(1,'#08301F');x.fillStyle=bg;x.fillRect(0,0,W,H);
+  for(let i=0;i<46;i++){x.fillStyle='rgba(255,255,255,'+(.15+((i*37)%50)/100)+')';x.beginPath();x.arc((i*131)%W,(i*277)%H,1.5+(i%3),0,7);x.fill()}
+  cBauble(x,96,120,48,['#FF9E9E','#E8343F','#A5101E','#560410']);cBauble(x,626,140,40,['#FFF8C8','#F4CB55','#C48C16','#6B4606']);cStar(x,360,70,26);
+  x.textAlign='center';x.fillStyle='#FFD65A';x.font=`700 30px ${FONT}`;x.fillText('I SENT A CHRISTMAS GIFT',W/2,290);
+  x.fillStyle='#fff';x.font=`800 84px ${FONT}`;wrap(x,(qty>1?qty+' x ':'')+g.name,640).slice(0,2).forEach((l,i)=>x.fillText(l,W/2,400+i*92));
+  x.fillStyle='#E6F2EA';x.font=`600 36px ${FONT}`;x.fillText('to '+first+' on Ayo',W/2,560);
+  x.fillStyle='#FFD65A';x.font=`400 64px 'Dancing Script','Brush Script MT',cursive`;x.fillText('Merry Christmas',W/2,670);
+  x.fillStyle='rgba(255,255,255,.14)';rr(x,110,740,500,74,37);x.fill();x.fillStyle='#fff';x.font=`700 28px ${FONT}`;x.fillText('Send a gift on ayo.sarl',W/2,788);
+  return c.toDataURL('image/png');
+}
+function openThanks(w,g,qty){
+  const link=shareLink(w),first=w.name.split(' ')[0],cap='I just sent '+first+' a '+g.name.toLowerCase()+' on Ayo. Help make their Christmas wish come true. '+link,enc=encodeURIComponent(cap);
+  openSheet(`<h2>Share your gift</h2><div class="muted">Post this on WhatsApp Status so your friends can gift too.</div>
+   <img id="thxImg" class="shareimg" alt="Your gift card"><div class="muted" style="text-align:center;margin:6px 0 14px">Press and hold the card to save it.</div>
+   <div class="shgrid"><button class="btn sec" id="thxCp">Copy caption</button><a class="btn dark" target="_blank" rel="noopener" href="https://wa.me/?text=${enc}">WhatsApp</a></div>`);
+  sheet.style.zIndex=70;scrim.style.zIndex=69;
+  const paint=()=>{const im=$('#thxImg');if(im)im.src=drawThanksCard(w,g,qty)};paint();
+  try{document.fonts.load("800 60px 'Bricolage Grotesque'").then(paint)}catch(e){}
+  $('#thxCp').onclick=()=>copyText(cap);
+}
 function openShare(w){
   const link=shareLink(w),cap=shareCaption(w,link),enc=encodeURIComponent(cap);
   openSheet(`<h2>Share ${esc(w.name.split(' ')[0])}'s wish</h2><div class="muted">Post the card on WhatsApp Status, TikTok or X.</div>
@@ -566,6 +589,7 @@ function openShare(w){
   try{document.fonts.load("800 60px 'Bricolage Grotesque'").then(paint);document.fonts.load("500 40px 'EB Garamond'").then(paint)}catch(e){}
   $('#cpLink').onclick=()=>copyText(link);$('#cpCap').onclick=()=>copyText(cap);$('#shLink').onclick=e=>e.target.select();
 }
+$('#bWa').onclick=()=>{const w=wishes[S.i];if(!w)return;window.open('https://wa.me/?text='+encodeURIComponent(shareCaption(w,shareLink(w))),'_blank','noopener')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-share]');if(!b)return;const w=findWish(b.dataset.share);if(w)openShare(w)});
 function openFromHash(){const m=/^#wish-([0-9a-f-]{36})$/.exec(location.hash);if(!m||!sb)return;const i=wishes.findIndex(x=>x.id===m[1]);if(i<0){toast('This wish is not open any more');return}
   S.i=i;if(S.tab!=='wishes')go('wishes');$('#actions').style.display='';renderStack();$('#shared').hidden=false}

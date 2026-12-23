@@ -383,3 +383,9 @@ a.btn{text-decoration:none}
 .swipehint.done .ar{animation:none;opacity:.45}
 .swipehint.done{font-weight:600}
 .circ:disabled{opacity:.4}
+
+.wabtn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;max-width:420px;margin:12px auto 0;height:48px;border-radius:999px;border:1.5px solid #1FA855;background:#fff;color:#12823F;font:700 15px var(--ui,inherit);cursor:pointer}
+.wabtn svg{width:20px;height:20px}
+.wabtn:active{transform:scale(.98)}
+.thx{display:flex;gap:8px;margin-top:16px;justify-content:center}
+.thx .btn{max-width:none;height:46px;font-size:14px;padding:0 18px}
